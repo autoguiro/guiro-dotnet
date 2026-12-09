@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <HanguiVersion>$([System.IO.File]::ReadAllText('$(RepoRoot)HANGUI_VERSION').Trim())</HanguiVersion>
+    <Version>$(HanguiVersion)</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Authors>insigmo</Authors>
+    <Copyright>insigmo</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/insigmo/hangui-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/insigmo/hangui-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <!-- .NET Framework runs the netstandard2.0 build of the package; only Windows has it. -->
+    <HanguiTestFrameworks>net8.0</HanguiTestFrameworks>
+    <HanguiTestFrameworks Condition="'$(OS)' == 'Windows_NT'">net8.0;net472</HanguiTestFrameworks>
+    <XunitVersion>4.0.4</XunitVersion>
+    <!-- Tests pass no CancellationToken: every call is bounded by its own hangui timeout. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+</Project>

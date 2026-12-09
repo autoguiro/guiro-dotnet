@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Hangui.Xunit/Hangui.Xunit.csproj" />
+    <Project Path="src/Hangui/Hangui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Hangui.DownloadProbe/Hangui.DownloadProbe.csproj" />
+    <Project Path="tests/Hangui.Tests/Hangui.Tests.csproj" />
+  </Folder>
+</Solution>
