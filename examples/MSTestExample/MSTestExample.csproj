@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- In your project: <PackageReference Include="Hangui" Version="…" /> -->
+    <ProjectReference Include="..\..\src\Hangui\Hangui.csproj" />
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <Compile Include="..\Shared\SampleApp.cs" />
+  </ItemGroup>
+
+</Project>

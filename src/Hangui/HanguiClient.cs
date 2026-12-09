@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Hangui
 {
     /// <summary>
-    /// A connection to <c>hangui serve</c> (contracts.md Â§10, Â§11). Get one with <see cref="StartAsync"/> (connect, or
+    /// A connection to <c>hangui serve</c> (contracts.md §10, §11). Get one with <see cref="StartAsync"/> (connect, or
     /// start a server of one's own) or <see cref="ConnectAsync"/> (only connect). Disposing closes the applications
     /// launched through this client and stops the server only if this client started it.
     /// </summary>
@@ -60,7 +60,7 @@ namespace Hangui
         /// <summary>The last stderr lines of a server this client started; empty otherwise.</summary>
         public string ServerLogTail => _server?.Tail ?? string.Empty;
 
-        /// <summary>Whether hangui answers <c>GET /v1/health</c> at <paramref name="url"/> (default: Â§11.1) within 1 s.
+        /// <summary>Whether hangui answers <c>GET /v1/health</c> at <paramref name="url"/> (default: §11.1) within 1 s.
         /// Never throws.</summary>
         public static async Task<bool> IsRunningAsync(string? url = null, CancellationToken cancellationToken = default)
         {
@@ -102,7 +102,7 @@ namespace Hangui
 
         /// <summary>
         /// Connects to hangui on the port if it runs there (a server that is not ours, never stopped), otherwise finds or
-        /// downloads the binary (contracts.md Â§11.6) and starts <c>hangui serve</c>. <see cref="HanguiOptions.Port"/> = 0
+        /// downloads the binary (contracts.md §11.6) and starts <c>hangui serve</c>. <see cref="HanguiOptions.Port"/> = 0
         /// always starts a server of one's own on a free port.
         /// </summary>
         public static async Task<HanguiClient> StartAsync(HanguiOptions? options = null, CancellationToken cancellationToken = default)
@@ -116,7 +116,7 @@ namespace Hangui
                 if (!Settings.IsLoopback(url))
                 {
                     throw new HanguiNotRunningException($"hangui is not running at {url}, and the SDK starts servers only on this machine",
-                        "start `hangui serve --host â€¦ --token â€¦` on that machine, or use a 127.0.0.1 address");
+                        "start `hangui serve --host … --token …` on that machine, or use a 127.0.0.1 address");
                 }
             }
 
@@ -151,7 +151,7 @@ namespace Hangui
             }
         }
 
-        /// <summary>Finds or downloads the hangui binary (contracts.md Â§11.6) without starting a server â€” to fill the
+        /// <summary>Finds or downloads the hangui binary (contracts.md §11.6) without starting a server — to fill the
         /// cache of a CI image ahead of time. Returns its path.</summary>
         public static Task<string> EnsureBinaryAsync(HanguiOptions? options = null, CancellationToken cancellationToken = default) =>
             BinaryResolver.EnsureAsync(options?.Binary, announce: false, cancellationToken);
@@ -185,7 +185,7 @@ namespace Hangui
             return new HanguiClient(new Transport(url, token), health, server, Settings.ActionTimeout(o));
         }
 
-        // ---- Â§11.3: the client surface ----
+        // ---- §11.3: the client surface ----
 
         /// <summary>Running applications, each with its <see cref="Node.Sources"/>.</summary>
         public async Task<IReadOnlyList<Node>> AppsAsync(CancellationToken cancellationToken = default)
@@ -237,7 +237,7 @@ namespace Hangui
             return r.ValueKind == JsonValueKind.Array ? Json.Read<List<Node>>(r) : new[] { Json.Read<Node>(r) };
         }
 
-        /// <summary>The tree as text (contracts.md Â§5): one line per element â€” the map to read when writing a selector.</summary>
+        /// <summary>The tree as text (contracts.md §5): one line per element — the map to read when writing a selector.</summary>
         public async Task<string> TreeTextAsync(string? selector = null, int? depth = null, bool all = false, string? source = null,
             CancellationToken cancellationToken = default)
         {
@@ -327,7 +327,7 @@ namespace Hangui
         }
 
         /// <summary>A stable selector for the element matching <paramref name="selector"/>: by id, then name, then
-        /// position â€” to put into a test.</summary>
+        /// position — to put into a test.</summary>
         public Task<SelectorSuggestion> SelectorForAsync(string selector, TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
             SelectorBodyAsync(new Dictionary<string, object?> { ["selector"] = selector, ["timeout_ms"] = Ms(timeout ?? TimeSpan.Zero) },
                 timeout ?? TimeSpan.Zero, cancellationToken);
@@ -368,8 +368,8 @@ namespace Hangui
         public async Task ResetFixtureAsync(CancellationToken cancellationToken = default) =>
             await PostAsync("/v1/fixture/reset", null, TimeSpan.Zero, cancellationToken).ConfigureAwait(false);
 
-        /// <summary>Saves a PNG and the text tree (contracts.md Â§5) of <paramref name="selector"/> into
-        /// <paramref name="directory"/> as <c>&lt;name&gt;.png</c> and <c>&lt;name&gt;.tree.txt</c> â€” for the artifacts
+        /// <summary>Saves a PNG and the text tree (contracts.md §5) of <paramref name="selector"/> into
+        /// <paramref name="directory"/> as <c>&lt;name&gt;.png</c> and <c>&lt;name&gt;.tree.txt</c> — for the artifacts
         /// of a failed test. Never throws for hangui errors: what could not be taken is written into the text file.
         /// Returns the files written.</summary>
         public Task<IReadOnlyList<string>> SaveArtifactsAsync(string selector, string directory, string name,

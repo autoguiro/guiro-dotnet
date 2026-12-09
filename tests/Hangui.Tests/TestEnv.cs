@@ -27,7 +27,7 @@ namespace Hangui.Tests
                 if (!File.Exists(path))
                 {
                     throw new InvalidOperationException(
-                        $"no hangui binary at {path}: run scripts/fetch-hangui.sh (or .ps1), or set HANGUI_BIN");
+                        $"no hangui binary at {path}: run scripts/fetch-hangui.sh, or set HANGUI_BIN");
                 }
                 return path!;
             }
@@ -42,7 +42,7 @@ namespace Hangui.Tests
                 if (!File.Exists(Path.Combine(dir, "cases.json")))
                 {
                     throw new InvalidOperationException(
-                        $"no conformance suite at {dir}: run scripts/fetch-hangui.sh (or .ps1), or set HANGUI_CONFORMANCE_DIR");
+                        $"no conformance suite at {dir}: run scripts/fetch-hangui.sh, or set HANGUI_CONFORMANCE_DIR");
                 }
                 return dir!;
             }
