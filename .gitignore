@@ -9,3 +9,5 @@ TestResults/
 # release checksums: fetched from the hangui release named by HANGUI_VERSION
 /checksums.json
 artifacts/
+# local hangui build (dist/ of hangui scripts/conformance-release.sh) for scripts/fetch-hangui.sh .hangui-dist
+.hangui-dist/
