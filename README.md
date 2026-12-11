@@ -1,6 +1,6 @@
 # guiro-dotnet
 
-.NET SDK for [guiro](https://github.com/insigmo/guiro): read and drive any desktop GUI from xUnit, NUnit or
+.NET SDK for [guiro](https://github.com/autoguiro/guiro): read and drive any desktop GUI from xUnit, NUnit or
 MSTest tests. Tests talk to `guiro serve` (guiro's local HTTP API) and address elements only by selectors, with
 auto-wait; the SDK finds or downloads the guiro binary itself and says so on stderr.
 
@@ -10,7 +10,7 @@ auto-wait; the SDK finds or downloads the guiro binary itself and says so on std
 | `Guiro.Xunit` | xUnit v3 fixtures: `GuiroFixture`, `AppFixture`, `GuiroTest<T>` with a screenshot and the UI tree of every failed test |
 
 The SDK version equals the guiro version it is made for (`GUIRO_VERSION`); the contract is
-[contracts.md §10–§11](https://github.com/insigmo/guiro/blob/v0.1.0/docs/plan/contracts.md) of that tag.
+[contracts.md §10–§11](https://github.com/autoguiro/guiro/blob/v0.1.0/docs/plan/contracts.md) of that tag.
 
 ## Three lines
 
@@ -189,7 +189,7 @@ stderr:
 
 ```
 guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-guiro: https://github.com/insigmo/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
 guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
 guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```

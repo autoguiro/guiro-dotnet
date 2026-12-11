@@ -137,7 +137,7 @@ namespace Guiro.Tests
             var tmp = Path.Combine(Path.GetTempPath(), "guiro-cache-test");
             Environment.SetEnvironmentVariable("GUIRO_CACHE_DIR", tmp);
             Assert.Equal(Path.Combine(tmp, "guiro", TestEnv.Version), BinaryResolver.CacheDir());
-            Assert.Equal($"https://github.com/insigmo/guiro/releases/download/v{TestEnv.Version}/guiro-{TestEnv.Version}-{BinaryResolver.Platform()}.gz",
+            Assert.Equal($"https://github.com/autoguiro/guiro/releases/download/v{TestEnv.Version}/guiro-{TestEnv.Version}-{BinaryResolver.Platform()}.gz",
                 BinaryResolver.DownloadUrl());
             Environment.SetEnvironmentVariable("GUIRO_DOWNLOAD_URL", "http://127.0.0.1:9/rel/");
             Assert.StartsWith("http://127.0.0.1:9/rel/v", BinaryResolver.DownloadUrl());

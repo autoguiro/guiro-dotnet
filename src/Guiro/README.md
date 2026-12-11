@@ -1,6 +1,6 @@
 # Guiro
 
-.NET client for [guiro](https://github.com/insigmo/guiro), a tool that reads and drives any desktop GUI
+.NET client for [guiro](https://github.com/autoguiro/guiro), a tool that reads and drives any desktop GUI
 (Windows UI Automation, Linux AT-SPI, macOS Accessibility, in-process probes, CDP, OCR).
 Tests talk to `guiro serve` over its local HTTP API; the package finds or downloads the guiro binary
 itself and says so on stderr.

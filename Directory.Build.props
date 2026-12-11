@@ -11,8 +11,8 @@
     <Authors>insigmo</Authors>
     <Copyright>insigmo</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/insigmo/guiro-dotnet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/insigmo/guiro-dotnet</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/autoguiro/guiro-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/autoguiro/guiro-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

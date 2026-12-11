@@ -9,7 +9,7 @@
 #   .guiro/guiro[.exe]                          GUIRO_BIN of the tests
 #   .guiro/guiro-conformance-<version>/         the conformance suite (cases.json, fixtures/)
 #   checksums.json                                sha256 table compiled into the package (release only)
-# Base address: GUIRO_DOWNLOAD_URL, as for the SDK itself (default: the GitHub releases of insigmo/guiro).
+# Base address: GUIRO_DOWNLOAD_URL, as for the SDK itself (default: the GitHub releases of autoguiro/guiro).
 # Linux, macOS, Windows (Git Bash); needs curl, gzip, tar.
 set -euo pipefail
 
@@ -39,7 +39,7 @@ if [ $# -ge 1 ]; then
   gzip -dc "$dist/$suite" | tar -C .guiro -xf -   # a pipe: tar reads "C:/…" as a remote host
   echo "fetch-guiro: local build $version from $dist (no checksums.json: the package cannot download guiro)"
 else
-  base="${GUIRO_DOWNLOAD_URL:-https://github.com/insigmo/guiro/releases/download}"
+  base="${GUIRO_DOWNLOAD_URL:-https://github.com/autoguiro/guiro/releases/download}"
   base="${base%/}/v$version"
   echo "fetch-guiro: $base"
   curl -fsSL --retry 3 -o checksums.json "$base/checksums.json"

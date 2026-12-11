@@ -18,7 +18,7 @@ namespace Guiro
     /// <summary>Finds or downloads the guiro binary (contracts.md §11.6, D19).</summary>
     internal static class BinaryResolver
     {
-        internal const string DefaultDownloadBase = "https://github.com/insigmo/guiro/releases/download";
+        internal const string DefaultDownloadBase = "https://github.com/autoguiro/guiro/releases/download";
 
         /// <summary>Replaces the sha256 table compiled into the package; for tests only.</summary>
         internal static IReadOnlyDictionary<string, string>? ChecksumsOverride;
