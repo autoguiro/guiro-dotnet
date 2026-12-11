@@ -1,0 +1,75 @@
+# Publishes Guiro and Guiro.Xunit to NuGet on a tag vX.Y.Z (guiro batch 21 task 5).
+#
+# The tag and GUIRO_VERSION must agree, and the guiro release of the same version must
+# exist: its checksums.json is compiled into the package (contracts.md §11.6), and every
+# download address in it must answer.
+#
+# NuGet trusted publishing, no long-lived key: on nuget.org, account → Trusted Publishing →
+# add a GitHub Actions policy — owner autoguiro, repository guiro-dotnet, workflow
+# release.yml, environment nuget; then set the repository variable NUGET_USER to the
+# nuget.org account name (profile name, not e-mail) that owns the policy.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/Guiro
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Versions agree
+        run: |
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, GUIRO_VERSION $v" >&2; exit 1; }
+
+      - name: Fetch guiro release, every binary answers
+        run: |
+          scripts/fetch-guiro.sh
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          base="https://github.com/autoguiro/guiro/releases/download/v$v"
+          n=0
+          for name in $(jq -r 'keys[]' checksums.json); do
+            gz="$base/${name%.exe}.gz"
+            curl -fsSIL -o /dev/null "$gz" && echo "200 $gz"
+            n=$((n + 1))
+          done
+          [ "$n" -eq 6 ] || { echo "expected 6 binaries in checksums.json, found $n" >&2; exit 1; }
+
+      - name: Build and test
+        run: |
+          dotnet build -c Release
+          dotnet test -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack -c Release -o artifacts
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: packages
+          path: artifacts/*.nupkg
+
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Publish
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

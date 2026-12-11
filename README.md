@@ -4,6 +4,11 @@
 MSTest tests. Tests talk to `guiro serve` (guiro's local HTTP API) and address elements only by selectors, with
 auto-wait; the SDK finds or downloads the guiro binary itself and says so on stderr.
 
+```
+dotnet add package Guiro
+dotnet add package Guiro.Xunit   # xUnit v3 fixtures (optional)
+```
+
 | Package | What |
 |---|---|
 | `Guiro` | the client: `GuiroClient`, `GuiroApp`, `Locator`, errors. `net8.0` and `netstandard2.0`; the only dependency is `System.Text.Json` (netstandard2.0) |
