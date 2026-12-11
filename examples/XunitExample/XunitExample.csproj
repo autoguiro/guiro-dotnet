@@ -4,13 +4,13 @@
     <TargetFramework>net8.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
-    <!-- Examples pass no CancellationToken: every call is bounded by its own hangui timeout. -->
+    <!-- Examples pass no CancellationToken: every call is bounded by its own guiro timeout. -->
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- In your project: <PackageReference Include="Hangui.Xunit" Version="…" /> -->
-    <ProjectReference Include="..\..\src\Hangui.Xunit\Hangui.Xunit.csproj" />
+    <!-- In your project: <PackageReference Include="Guiro.Xunit" Version="…" /> -->
+    <ProjectReference Include="..\..\src\Guiro.Xunit\Guiro.Xunit.csproj" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <Compile Include="..\Shared\SampleApp.cs" />
   </ItemGroup>

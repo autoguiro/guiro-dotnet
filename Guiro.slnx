@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/MSTestExample/MSTestExample.csproj" />
+    <Project Path="examples/NUnitExample/NUnitExample.csproj" />
+    <Project Path="examples/XunitExample/XunitExample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Guiro.Xunit/Guiro.Xunit.csproj" />
+    <Project Path="src/Guiro/Guiro.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Guiro.DownloadProbe/Guiro.DownloadProbe.csproj" />
+    <Project Path="tests/Guiro.Tests/Guiro.Tests.csproj" />
+  </Folder>
+</Solution>

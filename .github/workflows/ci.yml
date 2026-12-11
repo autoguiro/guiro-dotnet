@@ -24,11 +24,11 @@ jobs:
             8.0.x
             10.0.x
 
-      # The hangui binary, its checksums.json and the conformance suite of the release named by
-      # HANGUI_VERSION (contracts.md §11.5). No hangui sources.
-      - name: Fetch hangui release
+      # The guiro binary, its checksums.json and the conformance suite of the release named by
+      # GUIRO_VERSION (contracts.md §11.5). No guiro sources.
+      - name: Fetch guiro release
         shell: bash
-        run: scripts/fetch-hangui.sh
+        run: scripts/fetch-guiro.sh
 
       - name: Build
         run: dotnet build -c Release
@@ -43,7 +43,7 @@ jobs:
           name: test-results-${{ matrix.os }}
           path: |
             **/TestResults/**
-            **/bin/Release/**/hangui/**
+            **/bin/Release/**/guiro/**
           if-no-files-found: ignore
 
   pack:
@@ -54,8 +54,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Fetch hangui release
-        run: scripts/fetch-hangui.sh
+      - name: Fetch guiro release
+        run: scripts/fetch-guiro.sh
       # Publishing to NuGet is batch 21; CI only proves the packages build with the checksum table.
       - name: Pack
         run: dotnet pack -c Release -o artifacts

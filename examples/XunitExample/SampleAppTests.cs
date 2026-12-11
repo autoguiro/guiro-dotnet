@@ -1,25 +1,25 @@
 using System.Threading.Tasks;
-using Hangui;
-using Hangui.Xunit;
+using Guiro;
+using Guiro.Xunit;
 using Xunit;
 
 namespace Examples
 {
-    /// <summary>One hangui server for every test class of the collection.</summary>
-    public sealed class SampleServer : HanguiFixture
+    /// <summary>One guiro server for every test class of the collection.</summary>
+    public sealed class SampleServer : GuiroFixture
     {
-        protected override HanguiOptions CreateOptions() => SampleApp.Options();
+        protected override GuiroOptions CreateOptions() => SampleApp.Options();
     }
 
     [CollectionDefinition(nameof(SampleCollection))]
     public sealed class SampleCollection : ICollectionFixture<SampleServer> { }
 
     /// <summary>
-    /// <see cref="HanguiTest{TFixture}"/> gives <c>Client</c> and <c>App</c> and, when a test fails, saves a
-    /// screenshot and the UI tree into TestResults/hangui/ and attaches them to the result.
+    /// <see cref="GuiroTest{TFixture}"/> gives <c>Client</c> and <c>App</c> and, when a test fails, saves a
+    /// screenshot and the UI tree into TestResults/guiro/ and attaches them to the result.
     /// </summary>
     [Collection(nameof(SampleCollection))]
-    public sealed class SampleAppTests : HanguiTest<SampleServer>
+    public sealed class SampleAppTests : GuiroTest<SampleServer>
     {
         public SampleAppTests(SampleServer server) : base(server) { }
 

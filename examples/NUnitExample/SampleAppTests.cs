@@ -1,20 +1,20 @@
 using System.IO;
 using System.Threading.Tasks;
-using Hangui;
+using Guiro;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 
 namespace Examples
 {
-    /// <summary>One hangui server for the whole run: started (or found) before the first test, stopped after the
+    /// <summary>One guiro server for the whole run: started (or found) before the first test, stopped after the
     /// last one — only if this run started it.</summary>
     [SetUpFixture]
-    public sealed class HanguiServer
+    public sealed class GuiroServer
     {
-        public static HanguiClient Client { get; private set; } = null!;
+        public static GuiroClient Client { get; private set; } = null!;
 
         [OneTimeSetUp]
-        public async Task StartAsync() => Client = await HanguiClient.StartAsync(SampleApp.Options());
+        public async Task StartAsync() => Client = await GuiroClient.StartAsync(SampleApp.Options());
 
         [OneTimeTearDown]
         public async Task StopAsync() => await Client.DisposeAsync();
@@ -22,7 +22,7 @@ namespace Examples
 
     public sealed class SampleAppTests
     {
-        private static HanguiClient Client => HanguiServer.Client;
+        private static GuiroClient Client => GuiroServer.Client;
 
         // In a real suite: App = await Client.LaunchAsync("/path/to/app"); and App.Locator(...) in the tests.
         [SetUp]
@@ -33,7 +33,7 @@ namespace Examples
         public async Task CaptureOnFailureAsync()
         {
             if (TestContext.CurrentContext.Result.Outcome.Status != TestStatus.Failed) return;
-            var dir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "hangui");
+            var dir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "guiro");
             var files = await Client.SaveArtifactsAsync("application:focused", dir, TestContext.CurrentContext.Test.FullName);
             foreach (var file in files) TestContext.AddTestAttachment(file);
         }

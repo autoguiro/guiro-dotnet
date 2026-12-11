@@ -4,10 +4,10 @@ TestResults/
 *.user
 .vs/
 .idea/
-# local hangui build or downloaded release (scripts/fetch-hangui.*)
-.hangui/
-# release checksums: fetched from the hangui release named by HANGUI_VERSION
+# local guiro build or downloaded release (scripts/fetch-guiro.*)
+.guiro/
+# release checksums: fetched from the guiro release named by GUIRO_VERSION
 /checksums.json
 artifacts/
-# local hangui build (dist/ of hangui scripts/conformance-release.sh) for scripts/fetch-hangui.sh .hangui-dist
-.hangui-dist/
+# local guiro build (dist/ of guiro scripts/conformance-release.sh) for scripts/fetch-guiro.sh .guiro-dist
+.guiro-dist/

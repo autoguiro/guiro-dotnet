@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- In your project: <PackageReference Include="Hangui" Version="…" /> -->
-    <ProjectReference Include="..\..\src\Hangui\Hangui.csproj" />
+    <!-- In your project: <PackageReference Include="Guiro" Version="…" /> -->
+    <ProjectReference Include="..\..\src\Guiro\Guiro.csproj" />
     <PackageReference Include="MSTest" Version="4.5.3" />
     <Compile Include="..\Shared\SampleApp.cs" />
   </ItemGroup>

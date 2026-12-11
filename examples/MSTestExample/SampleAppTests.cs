@@ -1,6 +1,6 @@
 using System.IO;
 using System.Threading.Tasks;
-using Hangui;
+using Guiro;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [assembly: DoNotParallelize]
@@ -10,14 +10,14 @@ namespace Examples
     [TestClass]
     public sealed class SampleAppTests
     {
-        private static HanguiClient _client = null!;
+        private static GuiroClient _client = null!;
 
         public TestContext TestContext { get; set; } = null!;
 
-        /// <summary>One hangui server for the whole run: started (or found) before the first test, stopped after the
+        /// <summary>One guiro server for the whole run: started (or found) before the first test, stopped after the
         /// last one — only if this run started it.</summary>
         [AssemblyInitialize]
-        public static async Task StartAsync(TestContext _) => _client = await HanguiClient.StartAsync(SampleApp.Options());
+        public static async Task StartAsync(TestContext _) => _client = await GuiroClient.StartAsync(SampleApp.Options());
 
         [AssemblyCleanup]
         public static async Task StopAsync() => await _client.DisposeAsync();
@@ -31,7 +31,7 @@ namespace Examples
         public async Task CaptureOnFailureAsync()
         {
             if (TestContext.CurrentTestOutcome == UnitTestOutcome.Passed) return;
-            var dir = Path.Combine(TestContext.TestRunResultsDirectory ?? Path.GetTempPath(), "hangui");
+            var dir = Path.Combine(TestContext.TestRunResultsDirectory ?? Path.GetTempPath(), "guiro");
             var files = await _client.SaveArtifactsAsync("application:focused", dir, TestContext.TestName ?? "test");
             foreach (var file in files) TestContext.AddResultFile(file);
         }

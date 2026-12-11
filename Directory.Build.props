@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
-    <HanguiVersion>$([System.IO.File]::ReadAllText('$(RepoRoot)HANGUI_VERSION').Trim())</HanguiVersion>
-    <Version>$(HanguiVersion)</Version>
+    <GuiroVersion>$([System.IO.File]::ReadAllText('$(RepoRoot)GUIRO_VERSION').Trim())</GuiroVersion>
+    <Version>$(GuiroVersion)</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -11,8 +11,8 @@
     <Authors>insigmo</Authors>
     <Copyright>insigmo</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/insigmo/hangui-dotnet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/insigmo/hangui-dotnet</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/insigmo/guiro-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/insigmo/guiro-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

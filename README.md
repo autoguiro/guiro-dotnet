@@ -1,44 +1,44 @@
-# hangui-dotnet
+# guiro-dotnet
 
-.NET SDK for [hangui](https://github.com/insigmo/hangui): read and drive any desktop GUI from xUnit, NUnit or
-MSTest tests. Tests talk to `hangui serve` (hangui's local HTTP API) and address elements only by selectors, with
-auto-wait; the SDK finds or downloads the hangui binary itself and says so on stderr.
+.NET SDK for [guiro](https://github.com/insigmo/guiro): read and drive any desktop GUI from xUnit, NUnit or
+MSTest tests. Tests talk to `guiro serve` (guiro's local HTTP API) and address elements only by selectors, with
+auto-wait; the SDK finds or downloads the guiro binary itself and says so on stderr.
 
 | Package | What |
 |---|---|
-| `Hangui` | the client: `HanguiClient`, `HanguiApp`, `Locator`, errors. `net8.0` and `netstandard2.0`; the only dependency is `System.Text.Json` (netstandard2.0) |
-| `Hangui.Xunit` | xUnit v3 fixtures: `HanguiFixture`, `AppFixture`, `HanguiTest<T>` with a screenshot and the UI tree of every failed test |
+| `Guiro` | the client: `GuiroClient`, `GuiroApp`, `Locator`, errors. `net8.0` and `netstandard2.0`; the only dependency is `System.Text.Json` (netstandard2.0) |
+| `Guiro.Xunit` | xUnit v3 fixtures: `GuiroFixture`, `AppFixture`, `GuiroTest<T>` with a screenshot and the UI tree of every failed test |
 
-The SDK version equals the hangui version it is made for (`HANGUI_VERSION`); the contract is
-[contracts.md §10–§11](https://github.com/insigmo/hangui/blob/v0.1.0/docs/plan/contracts.md) of that tag.
+The SDK version equals the guiro version it is made for (`GUIRO_VERSION`); the contract is
+[contracts.md §10–§11](https://github.com/insigmo/guiro/blob/v0.1.0/docs/plan/contracts.md) of that tag.
 
 ## Three lines
 
 ```csharp
-using Hangui;
+using Guiro;
 
-await using var app = await HanguiApp.LaunchAsync("/opt/kaspersky/kesl/libexec/kesl-gui", probe: Probe.Qt5);
+await using var app = await GuiroApp.LaunchAsync("/opt/kaspersky/kesl/libexec/kesl-gui", probe: Probe.Qt5);
 await app.Locator("*[name=\"View\"]").InvokeAsync();
 await app.Locator("*[name=\"Protection Center\"]").WaitAsync();
 ```
 
-`HanguiApp.LaunchAsync` connects to a running hangui or starts one; disposing the app closes it and stops the
+`GuiroApp.LaunchAsync` connects to a running guiro or starts one; disposing the app closes it and stops the
 server it started (a server that was already running is left alone).
 
 ## xUnit
 
 ```csharp
-using Hangui;
-using Hangui.Xunit;
+using Guiro;
+using Guiro.Xunit;
 using Xunit;
 
 public sealed class KeslGui : AppFixture
 {
     protected override string Command => "/opt/kaspersky/kesl/libexec/kesl-gui";
-    protected override Probe? Probe => Hangui.Probe.Qt5;
+    protected override Probe? Probe => Guiro.Probe.Qt5;
 }
 
-public class ProtectionCenterTests : HanguiTest<KeslGui>, IClassFixture<KeslGui>
+public class ProtectionCenterTests : GuiroTest<KeslGui>, IClassFixture<KeslGui>
 {
     public ProtectionCenterTests(KeslGui app) : base(app) { }
 
@@ -51,12 +51,12 @@ public class ProtectionCenterTests : HanguiTest<KeslGui>, IClassFixture<KeslGui>
 }
 ```
 
-- `HanguiFixture` — a server per class (`IClassFixture`) or collection (`ICollectionFixture`). Override
+- `GuiroFixture` — a server per class (`IClassFixture`) or collection (`ICollectionFixture`). Override
   `CreateOptions()` for the port, the binary or a fixture file.
 - `AppFixture` — the same plus one application for the class or collection.
-- `HanguiTest<TFixture>` — base class of the test class: `Client`, `App`, `LaunchAppAsync(...)` for an application
+- `GuiroTest<TFixture>` — base class of the test class: `Client`, `App`, `LaunchAppAsync(...)` for an application
   per test (closed after the test). When a test fails it saves `<test>.png` and `<test>.tree.txt` (the text tree,
-  the map to fix the selector from) into `TestResults/hangui/` (or `HANGUI_ARTIFACTS_DIR`) and attaches both to the
+  the map to fix the selector from) into `TestResults/guiro/` (or `GUIRO_ARTIFACTS_DIR`) and attaches both to the
   test result.
 
 ## NUnit
@@ -65,12 +65,12 @@ No extra package: a `[SetUpFixture]` holds the server, `[TearDown]` saves the ar
 
 ```csharp
 [SetUpFixture]
-public sealed class HanguiServer
+public sealed class GuiroServer
 {
-    public static HanguiClient Client { get; private set; } = null!;
+    public static GuiroClient Client { get; private set; } = null!;
 
     [OneTimeSetUp]
-    public async Task StartAsync() => Client = await HanguiClient.StartAsync();
+    public async Task StartAsync() => Client = await GuiroClient.StartAsync();
 
     [OneTimeTearDown]
     public async Task StopAsync() => await Client.DisposeAsync();
@@ -78,17 +78,17 @@ public sealed class HanguiServer
 
 public class SettingsTests
 {
-    private HanguiApp _app = null!;
+    private GuiroApp _app = null!;
 
     [SetUp]
-    public async Task LaunchAsync() => _app = await HanguiServer.Client.LaunchAsync("/path/to/app");
+    public async Task LaunchAsync() => _app = await GuiroServer.Client.LaunchAsync("/path/to/app");
 
     [TearDown]
     public async Task CloseAsync()
     {
         if (TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Failed)
         {
-            var dir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "hangui");
+            var dir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "guiro");
             foreach (var file in await _app.SaveArtifactsAsync(dir, TestContext.CurrentContext.Test.FullName))
                 TestContext.AddTestAttachment(file);
         }
@@ -110,13 +110,13 @@ public class SettingsTests
 [TestClass]
 public sealed class SettingsTests
 {
-    private static HanguiClient _client = null!;
-    private HanguiApp _app = null!;
+    private static GuiroClient _client = null!;
+    private GuiroApp _app = null!;
 
     public TestContext TestContext { get; set; } = null!;
 
     [AssemblyInitialize]
-    public static async Task StartAsync(TestContext _) => _client = await HanguiClient.StartAsync();
+    public static async Task StartAsync(TestContext _) => _client = await GuiroClient.StartAsync();
 
     [AssemblyCleanup]
     public static async Task StopAsync() => await _client.DisposeAsync();
@@ -129,7 +129,7 @@ public sealed class SettingsTests
     {
         if (TestContext.CurrentTestOutcome != UnitTestOutcome.Passed)
         {
-            var dir = Path.Combine(TestContext.TestRunResultsDirectory!, "hangui");
+            var dir = Path.Combine(TestContext.TestRunResultsDirectory!, "guiro");
             foreach (var file in await _app.SaveArtifactsAsync(dir, TestContext.TestName!))
                 TestContext.AddResultFile(file);
         }
@@ -138,19 +138,19 @@ public sealed class SettingsTests
 }
 ```
 
-Runnable versions of all three: [examples/](examples) (they run in CI against hangui's recorded sample
-application, `hangui serve --fixture`).
+Runnable versions of all three: [examples/](examples) (they run in CI against guiro's recorded sample
+application, `guiro serve --fixture`).
 
 ## API in one screen
 
 | | |
 |---|---|
-| `HanguiClient.IsRunningAsync(url?)` | `GET /v1/health` within 1 s; never throws |
-| `HanguiClient.ConnectAsync(options?)` | connect to a running hangui; `HanguiNotRunningException`, `HanguiProtocolMismatchException` |
-| `HanguiClient.StartAsync(options?)` | connect, or find/download the binary and start `hangui serve`; `Port = 0`: always an own server on a free port |
-| `HanguiClient.EnsureBinaryAsync(options?)` | find or download the binary only (fill a CI image cache) |
+| `GuiroClient.IsRunningAsync(url?)` | `GET /v1/health` within 1 s; never throws |
+| `GuiroClient.ConnectAsync(options?)` | connect to a running guiro; `GuiroNotRunningException`, `GuiroProtocolMismatchException` |
+| `GuiroClient.StartAsync(options?)` | connect, or find/download the binary and start `guiro serve`; `Port = 0`: always an own server on a free port |
+| `GuiroClient.EnsureBinaryAsync(options?)` | find or download the binary only (fill a CI image cache) |
 | client | `AppsAsync`, `LaunchAsync`, `TreeAsync`, `TreeTextAsync`, `FindAsync`, `InspectAsync` (`…AtAsync`, `…FocusedAsync`), `WaitAsync`, `WaitGoneAsync`, `ScreenshotAsync`, `DoctorAsync`, `SelectorForAsync`, `Locator`, `TypeAsync`, `PressAsync`, `ClickAtAsync`, `ResetFixtureAsync`, `SaveArtifactsAsync` |
-| `HanguiApp` | `Pid`, `Name`, `Selector`, `Locator(selector)` (inside this application), `TreeAsync`, `TreeTextAsync`, `ScreenshotAsync`, `SaveArtifactsAsync`, `CloseAsync` |
+| `GuiroApp` | `Pid`, `Name`, `Selector`, `Locator(selector)` (inside this application), `TreeAsync`, `TreeTextAsync`, `ScreenshotAsync`, `SaveArtifactsAsync`, `CloseAsync` |
 | `Locator` (lazy) | `InvokeAsync`, `ClickAsync`, `TypeAsync`, `PressAsync`, `SetValueAsync`, `ToggleAsync`, `FocusAsync`, `SelectAsync`, `ExpandAsync`, `CollapseAsync`, `ScrollIntoViewAsync`, `WaitAsync(state?)`, `WaitGoneAsync`, `ExistsAsync`, `CountAsync`, `AllAsync`, `InspectAsync`, `TextAsync`, `ScreenshotAsync`, `SelectorForAsync`, `Descendant(selector)` |
 
 Every action takes `timeout` and `noFallback`; every method takes a `CancellationToken`. There are no synchronous
@@ -158,60 +158,60 @@ twins.
 
 ### Errors
 
-`HanguiException` with `Code` (the string of §6), `ErrorCode` (enum), `Fix`, `Candidates`, `Cause`; one subclass per
-code: `NotFoundException`, `AmbiguousException`, `HanguiTimeoutException`, `DisabledException`, `StaleException`,
+`GuiroException` with `Code` (the string of §6), `ErrorCode` (enum), `Fix`, `Candidates`, `Cause`; one subclass per
+code: `NotFoundException`, `AmbiguousException`, `GuiroTimeoutException`, `DisabledException`, `StaleException`,
 `UnsupportedException`, `PermissionDeniedException`, `UsageException`, `ForbiddenException`, `InternalException`,
-`PortInUseException`, and the SDK's own `HanguiNotRunningException`, `HanguiProtocolMismatchException`,
+`PortInUseException`, and the SDK's own `GuiroNotRunningException`, `GuiroProtocolMismatchException`,
 `ServerStartFailedException`, `BinaryNotFoundException`, `DownloadFailedException`. A code this SDK does not know
 arrives as the base type with that code. The message includes the fix and the candidates: it is written for the
 one fixing the test.
 
-`HanguiTimeoutException` carries the prefix so it never clashes with `System.TimeoutException`.
+`GuiroTimeoutException` carries the prefix so it never clashes with `System.TimeoutException`.
 
 ### Settings (first found wins)
 
 | What | Argument | Environment | Then |
 |---|---|---|---|
-| address | `Url` or `Port` | `HANGUI_URL`, then `HANGUI_PORT` | `http://127.0.0.1:7357` |
-| token | `Token` | `HANGUI_TOKEN` | the server's state file (loopback only) |
-| binary | `Binary` | `HANGUI_BIN` | `PATH`, cache, download |
-| action timeout | `Timeout` | `HANGUI_TIMEOUT_MS` | 5000 ms |
-| server start | `StartTimeout` | `HANGUI_START_TIMEOUT_MS` | 10 s |
+| address | `Url` or `Port` | `GUIRO_URL`, then `GUIRO_PORT` | `http://127.0.0.1:7357` |
+| token | `Token` | `GUIRO_TOKEN` | the server's state file (loopback only) |
+| binary | `Binary` | `GUIRO_BIN` | `PATH`, cache, download |
+| action timeout | `Timeout` | `GUIRO_TIMEOUT_MS` | 5000 ms |
+| server start | `StartTimeout` | `GUIRO_START_TIMEOUT_MS` | 10 s |
 
-### Finding and downloading hangui
+### Finding and downloading guiro
 
-When the SDK needs a server of its own it looks for the binary in this order: `Binary`/`HANGUI_BIN` (as is, never
-replaced by a download), `hangui` on `PATH` if it speaks the same protocol, the cache
-`<cache>/hangui/<version>/` (`HANGUI_CACHE_DIR`, else `%LOCALAPPDATA%`, `~/.cache`, `~/Library/Caches`), then a
-download of `hangui-<version>-<os>-<arch>.gz` from the hangui release (`HANGUI_DOWNLOAD_URL` replaces the base).
+When the SDK needs a server of its own it looks for the binary in this order: `Binary`/`GUIRO_BIN` (as is, never
+replaced by a download), `guiro` on `PATH` if it speaks the same protocol, the cache
+`<cache>/guiro/<version>/` (`GUIRO_CACHE_DIR`, else `%LOCALAPPDATA%`, `~/.cache`, `~/Library/Caches`), then a
+download of `guiro-<version>-<os>-<arch>.gz` from the guiro release (`GUIRO_DOWNLOAD_URL` replaces the base).
 The sha256 of the unpacked binary is checked against a table compiled into the package. Each step is one line on
 stderr:
 
 ```
-hangui: binary not found (HANGUI_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-hangui: https://github.com/insigmo/hangui/releases/download/v0.1.0/hangui-0.1.0-linux-x86_64.gz
-hangui:   -> /home/u/.cache/hangui/0.1.0/hangui
-hangui: 6.2 MB, sha256 ok, ready in 3.1 s
+guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
+guiro: https://github.com/insigmo/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
+guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
+guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```
 
-`HANGUI_DOWNLOAD=0` forbids downloading (`BinaryNotFoundException`), `HANGUI_DOWNLOAD_TIMEOUT_MS` (default 120000)
+`GUIRO_DOWNLOAD=0` forbids downloading (`BinaryNotFoundException`), `GUIRO_DOWNLOAD_TIMEOUT_MS` (default 120000)
 bounds it, `HTTPS_PROXY`/`NO_PROXY` are honoured. Parallel processes wait for one download.
 
 ## Development
 
 ```bash
-scripts/fetch-hangui.sh            # hangui binary, checksums.json and conformance suite of HANGUI_VERSION
-scripts/fetch-hangui.sh ../hangui/dist   # or a local build (hangui's scripts/conformance-release.sh)
+scripts/fetch-guiro.sh            # guiro binary, checksums.json and conformance suite of GUIRO_VERSION
+scripts/fetch-guiro.sh ../guiro/dist   # or a local build (guiro's scripts/conformance-release.sh)
 dotnet build                        # TreatWarningsAsErrors
 dotnet test                         # conformance suite, §11.6 download cases, client surface, examples
 ```
 
-The tests never read hangui's sources: only the release artifacts in `.hangui/` (or `HANGUI_BIN` and
-`HANGUI_CONFORMANCE_DIR`). On Windows the tests also run on .NET Framework 4.7.2, which exercises the
+The tests never read guiro's sources: only the release artifacts in `.guiro/` (or `GUIRO_BIN` and
+`GUIRO_CONFORMANCE_DIR`). On Windows the tests also run on .NET Framework 4.7.2, which exercises the
 `netstandard2.0` build.
 
-`checksums.json` of the hangui release goes into the package as `Checksums.g.cs` at build time; a build without it
-has an empty table and cannot download hangui (everything else works).
+`checksums.json` of the guiro release goes into the package as `Checksums.g.cs` at build time; a build without it
+has an empty table and cannot download guiro (everything else works).
 
 ## License
 
