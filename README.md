@@ -30,6 +30,36 @@ await app.Locator("*[name=\"Protection Center\"]").WaitAsync();
 `GuiroApp.LaunchAsync` connects to a running guiro or starts one; disposing the app closes it and stops the
 server it started (a server that was already running is left alone).
 
+## Writing a test (with or without an AI)
+
+The guide [Writing a GUI test](https://github.com/autoguiro/guiro/blob/master/docs/testing.md) is the short version of everything
+below, for an AI agent that was given only this package: explore the
+application with `guiro mcp` (`snapshot`, `selector_for`), then write the
+test with **selectors** (never `eN` refs), actions (they wait by themselves)
+and a wait for the expected state. No sleeps, no coordinates.
+
+Install with `dotnet add package Guiro` (and `Guiro.Xunit`); `GuiroApp.LaunchAsync` or the fixtures join a running `guiro serve` or start one, downloading guiro on first use (`GUIRO_BIN`, `GUIRO_DOWNLOAD=0`, `GuiroClient.EnsureBinaryAsync()` for CI).
+
+```csharp
+await using var calc = await GuiroApp.LaunchAsync("gnome-calculator");
+foreach (var key in new[] { "1", "7", "×", "2", "3", "=" })
+    await calc.Locator($"button[name=\"{key}\"]").InvokeAsync();
+await calc.Locator("edit[value~=\"391\"]").WaitAsync();
+```
+
+| Error | What to change |
+|---|---|
+| `NotFoundException` | the selector: compare with `Candidates` in the message |
+| `AmbiguousException` | add `id`, a parent step or `:nth(N)` |
+| `DisabledException` | wait for the state that enables the element |
+| `GuiroTimeoutException` | the expected state, or `timeout:` |
+| `GuiroProtocolMismatchException` | install guiro of this package's version |
+| `BinaryNotFoundException` | `GUIRO_BIN`, or allow the download |
+
+`examples/` holds the same two scenarios as every other guiro SDK:
+gnome-calculator (`1 7 × 2 3 =` → `391`, accessibility) and kesl-gui
+(`View` → `Protection Center`, Qt probe).
+
 ## xUnit
 
 ```csharp
