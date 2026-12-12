@@ -25,6 +25,30 @@ namespace Guiro
         private readonly ServerProcess? _server;
         private readonly List<GuiroApp> _apps = new List<GuiroApp>();
         private int _disposed;
+        private Started? _started;
+
+        /// <summary>A server this process started, and how many of its clients still use it.</summary>
+        private sealed class Started
+        {
+            internal Started(ServerProcess server) { Server = server; }
+
+            internal ServerProcess Server { get; }
+
+            internal int Clients = 1;
+        }
+
+        /// <summary>
+        /// Servers this process started, by host and port. <see cref="StartAsync"/> on the port of one of them shares
+        /// it, and the last of its clients to be disposed stops it: two fixtures of one test run on the default port
+        /// (xUnit runs collections in parallel) lost the server when the one that had started it finished first.
+        /// </summary>
+        private static readonly Dictionary<string, Started> StartedServers = new Dictionary<string, Started>();
+
+        /// <summary>One <see cref="StartAsync"/> on a fixed port at a time in this process: the second waits and
+        /// shares what the first started, instead of finding it running and taking it for a foreign one.</summary>
+        private static readonly SemaphoreSlim Starting = new SemaphoreSlim(1, 1);
+
+        private static string Key(Uri url) => url.Host.ToLowerInvariant() + ":" + url.Port.ToString(CultureInfo.InvariantCulture);
 
         private GuiroClient(Transport transport, HealthInfo health, ServerProcess? server, TimeSpan timeout)
         {
@@ -109,17 +133,42 @@ namespace Guiro
         {
             var o = options?.Clone() ?? new GuiroOptions();
             var url = Settings.ResolveUrl(o, out var free);
-            if (!free)
+            if (free) return await StartServerAsync(url, o, free: true, cancellationToken).ConfigureAwait(false);
+
+            await Starting.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
                 var existing = await ConnectIfRunningAsync(url, o, cancellationToken).ConfigureAwait(false);
-                if (existing != null) return existing;
+                if (existing != null) return Share(existing);
                 if (!Settings.IsLoopback(url))
                 {
                     throw new GuiroNotRunningException($"guiro is not running at {url}, and the SDK starts servers only on this machine",
                         "start `guiro serve --host … --token …` on that machine, or use a 127.0.0.1 address");
                 }
+                return await StartServerAsync(url, o, free: false, cancellationToken).ConfigureAwait(false);
             }
+            finally
+            {
+                Starting.Release();
+            }
+        }
 
+        /// <summary>A client of a server this process started holds it too (<see cref="StartedServers"/>).</summary>
+        private static GuiroClient Share(GuiroClient client)
+        {
+            lock (StartedServers)
+            {
+                if (StartedServers.TryGetValue(Key(client.Url), out var started))
+                {
+                    started.Clients++;
+                    client._started = started;
+                }
+            }
+            return client;
+        }
+
+        private static async Task<GuiroClient> StartServerAsync(Uri url, GuiroOptions o, bool free, CancellationToken cancellationToken)
+        {
             var binary = await BinaryResolver.EnsureAsync(o.Binary, announce: true, cancellationToken).ConfigureAwait(false);
             ServerProcess server;
             ServerProcess.Ready ready;
@@ -131,7 +180,7 @@ namespace Guiro
             {
                 // Another worker may have started guiro on this port a moment ago: use it.
                 var raced = await ConnectIfRunningAsync(url, o, cancellationToken).ConfigureAwait(false);
-                if (raced != null) return raced;
+                if (raced != null) return Share(raced);
                 throw;
             }
 
@@ -141,7 +190,10 @@ namespace Guiro
                 using var t = new Transport(ready.Url, token);
                 var health = Json.Read<HealthInfo>(await t.JsonAsync(HttpMethod.Get, "/v1/health", null, TimeSpan.FromSeconds(5), cancellationToken)
                     .ConfigureAwait(false));
-                return Connected(ready.Url, o, health, server, token);
+                var client = Connected(ready.Url, o, health, server, token);
+                client._started = new Started(server);
+                lock (StartedServers) StartedServers[Key(client.Url)] = client._started;
+                return client;
             }
             catch
             {
@@ -415,8 +467,9 @@ namespace Guiro
 
         private static Dictionary<string, int> Point(int x, int y) => new Dictionary<string, int> { ["x"] = x, ["y"] = y };
 
-        /// <summary>Closes the applications launched through this client, then stops the server if this client
-        /// started it. A server that was already running is left alone.</summary>
+        /// <summary>Closes the applications launched through this client, then stops the server if this process
+        /// started it and no other client of this process still uses it. A server that was already running is left
+        /// alone.</summary>
         public async ValueTask DisposeAsync()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
@@ -427,10 +480,24 @@ namespace Guiro
                 try { await app.CloseAppOnlyAsync(null, CancellationToken.None).ConfigureAwait(false); }
                 catch (GuiroException) { /* already gone, or the server is */ }
             }
-            if (_server != null)
+            var started = _started;
+            if (started != null)
             {
-                await _server.StopAsync(_transport).ConfigureAwait(false);
-                _server.Dispose();
+                bool last;
+                lock (StartedServers)
+                {
+                    last = --started.Clients == 0;
+                    var key = Key(Url);
+                    if (last && StartedServers.TryGetValue(key, out var registered) && ReferenceEquals(registered, started))
+                    {
+                        StartedServers.Remove(key);
+                    }
+                }
+                if (last)
+                {
+                    await started.Server.StopAsync(_transport).ConfigureAwait(false);
+                    started.Server.Dispose();
+                }
             }
             _transport.Dispose();
         }

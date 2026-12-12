@@ -41,6 +41,28 @@ namespace Guiro.Tests
             Assert.False(await GuiroClient.IsRunningAsync(url));
         }
 
+        /// <summary>
+        /// Two fixtures of one test run on the same port (xUnit runs collections in parallel; on the stand the
+        /// calculator and kesl-gui examples on 7357): the server stays until the last of them is disposed, whichever
+        /// started it. It used to stop with the one that started it, and the other got "Connection refused".
+        /// </summary>
+        [Fact]
+        public async Task TwoStartsOnOnePort_TheServerLivesUntilTheLastClientGoes()
+        {
+            var o = new GuiroOptions { Port = FreePort(), Binary = TestEnv.Binary, Fixture = TestEnv.Fixture };
+            var both = await Task.WhenAll(GuiroClient.StartAsync(o), GuiroClient.StartAsync(o));
+            var url = both[0].Url.ToString();
+            Assert.Equal(both[0].Health.Pid, both[1].Health.Pid);
+            var starter = Assert.Single(both, c => c.OwnsServer);
+            var other = Assert.Single(both, c => !c.OwnsServer);
+
+            await starter.DisposeAsync();
+            Assert.Single(await other.AppsAsync());
+
+            await other.DisposeAsync();
+            Assert.False(await GuiroClient.IsRunningAsync(url));
+        }
+
         [Fact]
         public async Task WrongToken_IsForbiddenWithAFix()
         {
