@@ -24,7 +24,7 @@ using Guiro;
 
 await using var app = await GuiroApp.LaunchAsync("/opt/kaspersky/kesl/libexec/kesl-gui", probe: Probe.Qt5);
 await app.Locator("*[name=\"View\"]").InvokeAsync();
-await app.Locator("*[name=\"Protection Center\"]").WaitAsync();
+await app.Locator("pane[name=\"Protection Center\"]").WaitAsync();
 ```
 
 `GuiroApp.LaunchAsync` connects to a running guiro or starts one; disposing the app closes it and stops the
@@ -81,7 +81,7 @@ public class ProtectionCenterTests : GuiroTest<KeslGui>, IClassFixture<KeslGui>
     public async Task ViewOpensProtectionCenter()
     {
         await App!.Locator("*[name=\"View\"]").InvokeAsync();
-        await App.Locator("*[name=\"Protection Center\"]").WaitAsync();
+        await App.Locator("pane[name=\"Protection Center\"]").WaitAsync();
     }
 }
 ```

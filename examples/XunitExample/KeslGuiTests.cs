@@ -42,7 +42,7 @@ namespace Examples
                 "set GUIRO_KESL_GUI to the kesl-gui binary to run the stand test");
 
             await App!.Locator("*[name=\"View\"]").InvokeAsync();
-            await App.Locator("*[name=\"Protection Center\"]").WaitAsync(timeout: TimeSpan.FromSeconds(10));
+            await App.Locator("pane[name=\"Protection Center\"]").WaitAsync(timeout: TimeSpan.FromSeconds(10));
         }
     }
 }
