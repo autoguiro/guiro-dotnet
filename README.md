@@ -15,7 +15,7 @@ dotnet add package Guiro.Xunit   # xUnit v3 fixtures (optional)
 | `Guiro.Xunit` | xUnit v3 fixtures: `GuiroFixture`, `AppFixture`, `GuiroTest<T>` with a screenshot and the UI tree of every failed test |
 
 The SDK version equals the guiro version it is made for (`GUIRO_VERSION`); the contract is
-[contracts.md §10–§11](https://github.com/autoguiro/guiro/blob/v0.1.0/docs/plan/contracts.md) of that tag.
+[contracts.md §10–§11](https://github.com/autoguiro/guiro/blob/v0.2.0/docs/plan/contracts.md) of that tag.
 
 ## Three lines
 
@@ -223,9 +223,9 @@ The sha256 of the unpacked binary is checked against a table compiled into the p
 stderr:
 
 ```
-guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-guiro: https://github.com/autoguiro/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
-guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
+guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.2.0 for linux-x86_64
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.2.0/guiro-0.2.0-linux-x86_64.gz
+guiro:   -> /home/u/.cache/guiro/0.2.0/guiro
 guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```
 
