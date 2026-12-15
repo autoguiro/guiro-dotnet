@@ -84,18 +84,27 @@ namespace Guiro
             Client.TreeTextAsync(Selector, depth, all, source, cancellationToken);
 
         /// <summary>PNG of the application: the application element if it has bounds, otherwise its first window.</summary>
-        public async Task<byte[]> ScreenshotAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        public async Task<byte[]> ScreenshotAsync(TimeSpan? timeout = null, bool marks = false, CancellationToken cancellationToken = default)
         {
+            if (marks) Client.RequireFeature("marks", "screenshot marks");
             try
             {
-                return await Client.ScreenshotAsync(Selector, timeout: timeout, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return await Client.ScreenshotAsync(Selector, timeout: timeout, marks: marks, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (UnsupportedException)
             {
-                return await Client.ScreenshotAsync(Selector + " > window:nth(1)", timeout: timeout, cancellationToken: cancellationToken)
+                return await Client.ScreenshotAsync(Selector + " > window:nth(1)", timeout: timeout, marks: marks, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
         }
+
+        /// <summary>Records the windows of this application to an MP4 until <see cref="Recording.StopAsync"/>
+        /// (<see cref="GuiroClient.StartRecordingAsync"/>).</summary>
+        public Task<Recording> StartRecordingAsync(int? fps = null, bool? marks = null, TimeSpan? maxDuration = null, TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default) =>
+            Name != null
+                ? Client.StartRecordingAsync(app: Name, fps: fps, marks: marks, maxDuration: maxDuration, timeout: timeout, cancellationToken: cancellationToken)
+                : Client.StartRecordingAsync(selector: Selector, fps: fps, marks: marks, maxDuration: maxDuration, timeout: timeout, cancellationToken: cancellationToken);
 
         /// <summary>Saves a PNG and the text tree of this application into <paramref name="directory"/> — for the
         /// artifacts of a failed test. Never throws for guiro errors. Returns the files written.</summary>

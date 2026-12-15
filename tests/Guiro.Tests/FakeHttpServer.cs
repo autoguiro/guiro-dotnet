@@ -19,6 +19,7 @@ namespace Guiro.Tests
         private readonly Func<string, Response> _handler;
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private readonly Dictionary<string, int> _hits = new Dictionary<string, int>();
+        private readonly Dictionary<string, string> _bodies = new Dictionary<string, string>();
 
         internal sealed class Response
         {
@@ -43,6 +44,12 @@ namespace Guiro.Tests
         internal int Port { get; }
 
         internal string Url => $"http://127.0.0.1:{Port}";
+
+        /// <summary>The body of the last request to <paramref name="path"/>; empty if it had none.</summary>
+        internal string LastBody(string path)
+        {
+            lock (_bodies) return _bodies.TryGetValue(path, out var body) ? body : string.Empty;
+        }
 
         internal int Hits(string path)
         {
@@ -71,8 +78,20 @@ namespace Guiro.Tests
                     var requestLine = await reader.ReadLineAsync().ConfigureAwait(false);
                     if (requestLine == null) return;
                     string? line;
-                    while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync().ConfigureAwait(false))) { }
+                    var length = 0;
+                    while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync().ConfigureAwait(false)))
+                    {
+                        if (line!.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) int.TryParse(line.Substring(15).Trim(), out length);
+                    }
+                    var buffer = new char[length];
+                    for (var read = 0; read < length;)
+                    {
+                        var n = await reader.ReadAsync(buffer, read, length - read).ConfigureAwait(false);
+                        if (n == 0) break;
+                        read += n;
+                    }
                     var path = requestLine.Split(' ')[1];
+                    lock (_bodies) _bodies[path] = new string(buffer);
                     lock (_hits) _hits[path] = Hits(path) + 1;
                     var response = _handler(path);
                     if (response.Delay > TimeSpan.Zero) await Task.Delay(response.Delay).ConfigureAwait(false);

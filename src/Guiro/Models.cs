@@ -106,6 +106,8 @@ namespace Guiro
         [JsonPropertyName("pid")] public int Pid { get; set; }
         /// <summary>Whether the server answers from a recorded fixture instead of the OS.</summary>
         [JsonPropertyName("fixture")] public bool Fixture { get; set; }
+        /// <summary>What this server offers beyond the base API (<c>marks</c>, <c>record</c>); empty on guiro older than 0.3.0.</summary>
+        [JsonPropertyName("features")] public IReadOnlyList<string> Features { get; set; } = Array.Empty<string>();
     }
 
     /// <summary>One check of <see cref="GuiroClient.DoctorAsync"/>.</summary>

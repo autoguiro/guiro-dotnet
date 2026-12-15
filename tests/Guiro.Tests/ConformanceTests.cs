@@ -53,7 +53,15 @@ namespace Guiro.Tests
         public async Task Case(string name)
         {
             var testCase = Suite.Value.GetProperty("cases").EnumerateArray().Single(c => c.GetProperty("name").GetString() == name);
-            using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(30) };
+            if (testCase.TryGetProperty("needs", out var needs))
+            {
+                foreach (var need in needs.EnumerateArray())
+                {
+                    var wanted = need.GetString()!;
+                    Assert.SkipUnless(await HasNeedAsync(wanted), $"this server does not have {wanted}");
+                }
+            }
+            using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(60) };
 
             var reset = await SendAsync(http, JsonDocument.Parse("{\"method\":\"POST\",\"path\":\"/v1/fixture/reset\"}").RootElement);
             Assert.True(reset.Status == 200, $"fixture/reset answered {reset.Status}");
@@ -174,6 +182,7 @@ namespace Guiro.Tests
             internal int Status { get; set; }
             internal string? ContentType { get; set; }
             internal byte[] Body { get; set; } = Array.Empty<byte>();
+            internal Dictionary<string, string> Headers { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
         private async Task<Answer> SendAsync(HttpClient http, JsonElement r)
@@ -215,12 +224,15 @@ namespace Guiro.Tests
                 }
             }
             using var response = await http.SendAsync(request, CancellationToken.None);
-            return new Answer
+            var answer = new Answer
             {
                 Status = (int)response.StatusCode,
                 ContentType = response.Content.Headers.ContentType?.ToString(),
                 Body = await response.Content.ReadAsByteArrayAsync(),
             };
+            foreach (var h in response.Headers) answer.Headers[h.Key] = string.Join(",", h.Value);
+            foreach (var h in response.Content.Headers) answer.Headers[h.Key] = string.Join(",", h.Value);
+            return answer;
         }
 
         private static string? Check(JsonElement expect, Answer answer)
@@ -229,6 +241,13 @@ namespace Guiro.Tests
                 return $"status {answer.Status}, expected {status.GetInt32()}";
             if (expect.TryGetProperty("content_type", out var ct) && !(answer.ContentType ?? string.Empty).StartsWith(ct.GetString()!, StringComparison.Ordinal))
                 return $"content type {answer.ContentType}, expected {ct.GetString()}";
+            if (expect.TryGetProperty("prefix_hex", out var prefix) && !PrefixMatches(prefix.GetString()!, answer.Body))
+                return $"body starts with {BitConverter.ToString(answer.Body, 0, Math.Min(answer.Body.Length, 12))}, expected {prefix.GetString()}";
+            if (expect.TryGetProperty("headers", out var headers))
+            {
+                var headerProblem = HeaderProblem(headers, answer.Headers);
+                if (headerProblem != null) return headerProblem;
+            }
             if (expect.TryGetProperty("json", out var json))
             {
                 JsonDocument doc;
@@ -296,9 +315,82 @@ namespace Guiro.Tests
             }
         }
 
+        /// <summary>Whether the server has what a case's <c>needs</c> names (<c>conformance/README.md</c>).</summary>
+        internal static async Task<bool> HasNeedAsync(string need)
+        {
+            if (need != "video_encoder") return false;
+            // The server downloads Cisco's OpenH264 at the first recording unless that is switched off.
+            var download = (Environment.GetEnvironmentVariable("GUIRO_DOWNLOAD") ?? string.Empty).Trim().ToLowerInvariant();
+            if (download != "0" && download != "false") return true;
+            var psi = new ProcessStartInfo(TestEnv.Binary, "doctor --format json")
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            using var p = System.Diagnostics.Process.Start(psi)!;
+            p.StandardInput.Close();
+            var stdout = p.StandardOutput.ReadToEndAsync();
+            var stderr = p.StandardError.ReadToEndAsync();
+            if (!await Task.Run(() => p.WaitForExit(30_000)))
+            {
+                p.Kill();
+                return false;
+            }
+            await stderr;
+            try
+            {
+                using var doc = JsonDocument.Parse(await stdout);
+                return doc.RootElement.TryGetProperty("checks", out var checks)
+                    && checks.EnumerateArray().Any(c => c.TryGetProperty("name", out var n) && n.GetString() == "video_encoder"
+                        && c.TryGetProperty("status", out var s) && s.GetString() == "ok");
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary><c>prefix_hex</c>: two hex digits per byte, <c>??</c> is any byte.</summary>
+        internal static bool PrefixMatches(string pattern, byte[] body)
+        {
+            var count = pattern.Length / 2;
+            if (body.Length < count) return false;
+            for (var i = 0; i < count; i++)
+            {
+                var digits = pattern.Substring(i * 2, 2);
+                if (digits == "??") continue;
+                if (body[i] != Convert.ToByte(digits, 16)) return false;
+            }
+            return true;
+        }
+
+        /// <summary><c>headers</c>: each is present and equals the string, is <c>"$any"</c>, or is a number at least <c>min</c>.</summary>
+        internal static string? HeaderProblem(JsonElement expected, IReadOnlyDictionary<string, string> headers)
+        {
+            foreach (var rule in expected.EnumerateObject())
+            {
+                if (!headers.TryGetValue(rule.Name, out var value)) return $"header {rule.Name} is missing";
+                if (rule.Value.ValueKind == JsonValueKind.Object)
+                {
+                    var min = rule.Value.GetProperty("min").GetDouble();
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return $"header {rule.Name}: {value} is not a number";
+                    if (number < min) return $"header {rule.Name}: {value} is below {min.ToString(CultureInfo.InvariantCulture)}";
+                }
+                else if (rule.Value.GetString() != "$any" && value != rule.Value.GetString())
+                {
+                    return $"header {rule.Name}: {value}, expected {rule.Value.GetString()}";
+                }
+            }
+            return null;
+        }
+
         private static string Preview(Answer a)
         {
-            if (a.ContentType != null && a.ContentType.StartsWith("image/", StringComparison.Ordinal)) return $"{a.Body.Length} bytes";
+            if (a.ContentType != null && (a.ContentType.StartsWith("image/", StringComparison.Ordinal) || a.ContentType.StartsWith("video/", StringComparison.Ordinal)))
+                return $"{a.Body.Length} bytes";
             var s = Encoding.UTF8.GetString(a.Body);
             return s.Length > 400 ? s.Substring(0, 400) + "…" : s;
         }

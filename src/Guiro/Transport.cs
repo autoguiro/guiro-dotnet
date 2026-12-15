@@ -48,6 +48,17 @@ namespace Guiro
             throw new InternalException($"{path} answered {type ?? "no content type"} instead of an image");
         }
 
+        /// <summary>A <c>video/*</c> answer with its response headers (<c>POST /v1/record/stop</c>).</summary>
+        internal async Task<(byte[] Video, IReadOnlyDictionary<string, string> Headers)> VideoAsync(HttpMethod method, string path,
+            IDictionary<string, object?>? body, TimeSpan serverWait, CancellationToken ct)
+        {
+            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var (status, type, bytes) = await SendAsync(method, path, body, serverWait, auth: true, ct, responseHeaders: headers).ConfigureAwait(false);
+            if (status >= 200 && status < 300 && type != null && type.StartsWith("video/", StringComparison.Ordinal)) return (bytes, headers);
+            ParseOrThrow(status, type, bytes, path);
+            throw new InternalException($"{path} answered {type ?? "no content type"} instead of a video");
+        }
+
         /// <summary><c>GET /v1/health</c> without a token, at most <paramref name="timeout"/>; never throws.</summary>
         internal static async Task<HealthProbe> ProbeAsync(Uri url, TimeSpan timeout, CancellationToken ct)
         {
@@ -135,7 +146,8 @@ namespace Guiro
         }
 
         private async Task<(int Status, string? Type, byte[] Body)> SendAsync(HttpMethod method, string path,
-            IDictionary<string, object?>? body, TimeSpan serverWait, bool auth, CancellationToken ct, TimeSpan? overall = null)
+            IDictionary<string, object?>? body, TimeSpan serverWait, bool auth, CancellationToken ct, TimeSpan? overall = null,
+            IDictionary<string, string>? responseHeaders = null)
         {
             using var request = new HttpRequestMessage(method, path);
             if (auth && Token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
@@ -155,6 +167,10 @@ namespace Guiro
             {
                 using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cts.Token).ConfigureAwait(false);
                 var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                if (responseHeaders != null)
+                {
+                    foreach (var h in response.Headers) responseHeaders[h.Key] = string.Join(",", h.Value);
+                }
                 return ((int)response.StatusCode, response.Content.Headers.ContentType?.MediaType, bytes);
             }
             catch (OperationCanceledException e) when (!ct.IsCancellationRequested)

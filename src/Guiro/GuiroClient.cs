@@ -357,17 +357,75 @@ namespace Guiro
         /// <summary>PNG of the element matching <paramref name="selector"/>, of the application named
         /// <paramref name="app"/>, or of the whole screen.</summary>
         public Task<byte[]> ScreenshotAsync(string? selector = null, string? app = null, bool screen = false, TimeSpan? timeout = null,
-            CancellationToken cancellationToken = default)
+            bool marks = false, CancellationToken cancellationToken = default)
         {
+            if (marks) RequireFeature("marks", "screenshot marks");
             var t = timeout ?? Timeout;
             var body = new Dictionary<string, object?>
             {
                 ["selector"] = selector,
                 ["app"] = app,
                 ["screen"] = screen ? (object)true : null,
+                ["marks"] = marks ? (object)true : null,
                 ["timeout_ms"] = Ms(t),
             };
             return _transport.BytesAsync(HttpMethod.Post, "/v1/screenshot", body, t, cancellationToken);
+        }
+
+        /// <summary>Whether the server lists <paramref name="feature"/> (<c>marks</c>, <c>record</c>) in <c>GET /v1/health</c>.
+        /// A server older than guiro 0.3.0 lists none.</summary>
+        public bool Supports(string feature)
+        {
+            var features = Health.Features;
+            if (features == null) return false;
+            foreach (var f in features)
+            {
+                if (f == feature) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The error of a call that needs a feature an older server lacks, found before any request is sent.</summary>
+        internal void RequireFeature(string feature, string what)
+        {
+            if (Supports(feature)) return;
+            var server = string.IsNullOrEmpty(Health.Version) ? "a guiro of an unknown version" : "guiro " + Health.Version;
+            throw new UnsupportedException(
+                $"{what} needs guiro >= 0.3.0; the server at {Url} is {server} and does not list \"{feature}\" in health.features",
+                "install guiro >= 0.3.0 (GuiroClient.StartAsync downloads it by itself when it starts its own server; "
+                + "stop the old `guiro serve` or point GUIRO_BIN at a newer binary)");
+        }
+
+        /// <summary>
+        /// Records the element matching <paramref name="selector"/>, the windows of the application named
+        /// <paramref name="app"/>, or (neither given) the whole screen, to an MP4 until <see cref="Recording.StopAsync"/>.
+        /// The first recording downloads Cisco's OpenH264 codec (about 1 MB) into the guiro cache. A recording marks the
+        /// actions it sees unless <paramref name="marks"/> is <c>false</c>; <paramref name="fps"/> defaults to the server's
+        /// 10; <paramref name="maxDuration"/> ends it by itself. One recording runs per server. A server older than guiro
+        /// 0.3.0 gives <see cref="UnsupportedException"/>, with the fix in <see cref="GuiroException.Fix"/>.
+        /// </summary>
+        public async Task<Recording> StartRecordingAsync(string? selector = null, string? app = null, int? fps = null, bool? marks = null,
+            TimeSpan? maxDuration = null, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        {
+            if (selector != null && app != null)
+            {
+                throw new UsageException("StartRecordingAsync takes a selector or an application, not both",
+                    "pass one of them; with neither, the whole screen is recorded");
+            }
+            RequireFeature("record", "recording");
+            var t = timeout ?? Timeout;
+            var body = new Dictionary<string, object?>
+            {
+                ["selector"] = selector,
+                ["app"] = app,
+                ["screen"] = selector == null && app == null ? (object)true : null,
+                ["fps"] = fps,
+                ["marks"] = marks,
+                ["max_seconds"] = maxDuration.HasValue ? (object)maxDuration.Value.TotalSeconds : null,
+                ["timeout_ms"] = Ms(t),
+            };
+            var reply = Json.Read<RecordStarted>(await PostAsync("/v1/record/start", body, t, cancellationToken).ConfigureAwait(false));
+            return new Recording(this, reply);
         }
 
         /// <summary>What works in this environment, and for <paramref name="app"/> which sources reach it.</summary>
@@ -456,6 +514,9 @@ namespace Guiro
                 .ConfigureAwait(false);
             return Json.Read<CloseResult>(r);
         }
+
+        internal Task<(byte[] Video, IReadOnlyDictionary<string, string> Headers)> StopRecordingAsync(string id, CancellationToken ct) =>
+            _transport.VideoAsync(HttpMethod.Post, "/v1/record/stop", new Dictionary<string, object?> { ["id"] = id }, Recording.StopWait, ct);
 
         internal Task<JsonElement> PostAsync(string path, IDictionary<string, object?>? body, TimeSpan wait, CancellationToken ct) =>
             _transport.JsonAsync(HttpMethod.Post, path, body, wait, ct);

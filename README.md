@@ -90,9 +90,10 @@ public class ProtectionCenterTests : GuiroTest<KeslGui>, IClassFixture<KeslGui>
   `CreateOptions()` for the port, the binary or a fixture file.
 - `AppFixture` — the same plus one application for the class or collection.
 - `GuiroTest<TFixture>` — base class of the test class: `Client`, `App`, `LaunchAppAsync(...)` for an application
-  per test (closed after the test). When a test fails it saves `<test>.png` and `<test>.tree.txt` (the text tree,
-  the map to fix the selector from) into `TestResults/guiro/` (or `GUIRO_ARTIFACTS_DIR`) and attaches both to the
-  test result.
+  per test (closed after the test). When a test fails it saves `<test>.png` (with the marks of the test's actions)
+  and `<test>.tree.txt` (the text tree, the map to fix the selector from) into `TestResults/guiro/` (or
+  `GUIRO_ARTIFACTS_DIR`) and attaches both to the test result; with `GUIRO_VIDEO` also `<test>.mp4`
+  ([below](#video-and-screenshots)).
 
 ## NUnit
 
@@ -176,6 +177,41 @@ public sealed class SettingsTests
 Runnable versions of all three: [examples/](examples) (they run in CI against guiro's recorded sample
 application, `guiro serve --fixture`).
 
+## Video and screenshots
+
+```csharp
+await using var recording = await app.StartRecordingAsync();          // the application's windows, to an MP4
+await app.Locator("button[name=\"Scan\"]").InvokeAsync();             // what the test does is marked in the video
+var path = await recording.StopAsync("TestResults/scan.mp4");         // the file on the test machine
+var png = await app.ScreenshotAsync(marks: true);                     // a PNG with the last action drawn in
+```
+
+- `client.StartRecordingAsync(selector?, app?, fps?, marks?, maxDuration?)` records one element, one application, or
+  with neither the whole screen; `app.StartRecordingAsync()` and `locator.StartRecordingAsync()` are the short forms.
+  A recording marks the actions it sees (a circle for a click, a frame for an action on an element, a plaque for
+  keys) unless `marks: false`. One recording runs per server.
+- `StopAsync(path?)` writes the MP4 on the machine the test runs on and returns its path (no path: `guiro-<id>.mp4` in
+  the temp directory); `StopBytesAsync()` returns the bytes instead. After the stop `Frames`, `Dropped`, `Duration`
+  and `Truncated` say what was recorded. `await using` ends a recording that is still running and keeps nothing, so a
+  test that fails early frees the server's recording slot.
+- `ScreenshotAsync(marks: true)` is on the client, `GuiroApp` and `Locator`.
+- Needs guiro 0.3.0 or newer. An older server lists no `record` in `health.features`: `StartRecordingAsync` and
+  `ScreenshotAsync(marks: true)` throw `UnsupportedException` with the fix ("install guiro >= 0.3.0") before any request;
+  `client.Supports("record")` asks.
+- The first recording downloads Cisco's OpenH264 codec (about 1 MB) once and keeps it in the guiro cache
+  (`GUIRO_DOWNLOAD=0` forbids the download). *OpenH264 Video Codec provided by Cisco Systems, Inc.*: the library is
+  Cisco's, under Cisco's licence; guiro does not ship it.
+
+**In the xUnit helper** the same thing is a setting: `GUIRO_VIDEO` is `off` (the default), `on` or `retain-on-failure`
+(override `VideoMode` of `GuiroTest<TFixture>` to set it in code). Every test is recorded from `InitializeAsync` on
+(call `base.InitializeAsync()` if you override it; an application from `LaunchAppAsync` is recorded from its launch).
+A test that fails leaves, next to its screenshot (with marks) and tree, `TestResults/guiro/<test>.mp4` (or
+`GUIRO_ARTIFACTS_DIR`); with `on` every test leaves a video; a test that passes under `retain-on-failure` leaves
+nothing. A recording that cannot start never fails the test: the test output says why. A failing example:
+[examples/XunitExample/VideoOnFailureTests.cs](examples/XunitExample/VideoOnFailureTests.cs). NUnit and MSTest
+have no such setting: record in `[SetUp]` and call `recording.StopAsync(path)` in `[TearDown]` when the test failed, as
+`SaveArtifactsAsync` is called there.
+
 ## API in one screen
 
 | | |
@@ -184,9 +220,10 @@ application, `guiro serve --fixture`).
 | `GuiroClient.ConnectAsync(options?)` | connect to a running guiro; `GuiroNotRunningException`, `GuiroProtocolMismatchException` |
 | `GuiroClient.StartAsync(options?)` | connect, or find/download the binary and start `guiro serve`; `Port = 0`: always an own server on a free port |
 | `GuiroClient.EnsureBinaryAsync(options?)` | find or download the binary only (fill a CI image cache) |
-| client | `AppsAsync`, `LaunchAsync`, `TreeAsync`, `TreeTextAsync`, `FindAsync`, `InspectAsync` (`…AtAsync`, `…FocusedAsync`), `WaitAsync`, `WaitGoneAsync`, `ScreenshotAsync`, `DoctorAsync`, `SelectorForAsync`, `Locator`, `TypeAsync`, `PressAsync`, `ClickAtAsync`, `ResetFixtureAsync`, `SaveArtifactsAsync` |
-| `GuiroApp` | `Pid`, `Name`, `Selector`, `Locator(selector)` (inside this application), `TreeAsync`, `TreeTextAsync`, `ScreenshotAsync`, `SaveArtifactsAsync`, `CloseAsync` |
-| `Locator` (lazy) | `InvokeAsync`, `ClickAsync`, `TypeAsync`, `PressAsync`, `SetValueAsync`, `ToggleAsync`, `FocusAsync`, `SelectAsync`, `ExpandAsync`, `CollapseAsync`, `ScrollIntoViewAsync`, `WaitAsync(state?)`, `WaitGoneAsync`, `ExistsAsync`, `CountAsync`, `AllAsync`, `InspectAsync`, `TextAsync`, `ScreenshotAsync`, `SelectorForAsync`, `Descendant(selector)` |
+| client | `AppsAsync`, `LaunchAsync`, `TreeAsync`, `TreeTextAsync`, `FindAsync`, `InspectAsync` (`…AtAsync`, `…FocusedAsync`), `WaitAsync`, `WaitGoneAsync`, `ScreenshotAsync(…, marks)`, `StartRecordingAsync`, `Supports(feature)`, `DoctorAsync`, `SelectorForAsync`, `Locator`, `TypeAsync`, `PressAsync`, `ClickAtAsync`, `ResetFixtureAsync`, `SaveArtifactsAsync` |
+| `GuiroApp` | `Pid`, `Name`, `Selector`, `Locator(selector)` (inside this application), `TreeAsync`, `TreeTextAsync`, `ScreenshotAsync(marks)`, `StartRecordingAsync`, `SaveArtifactsAsync`, `CloseAsync` |
+| `Locator` (lazy) | `InvokeAsync`, `ClickAsync`, `TypeAsync`, `PressAsync`, `SetValueAsync`, `ToggleAsync`, `FocusAsync`, `SelectAsync`, `ExpandAsync`, `CollapseAsync`, `ScrollIntoViewAsync`, `WaitAsync(state?)`, `WaitGoneAsync`, `ExistsAsync`, `CountAsync`, `AllAsync`, `InspectAsync`, `TextAsync`, `ScreenshotAsync(marks)`, `StartRecordingAsync`, `SelectorForAsync`, `Descendant(selector)` |
+| `Recording` | `StopAsync(path?)`, `StopBytesAsync()`, `DisposeAsync()` (ends without keeping), `Id`, `Width`, `Height`, `Fps`, `Frames`, `Dropped`, `Duration`, `Truncated`, `Stopped` |
 
 Every action takes `timeout` and `noFallback`; every method takes a `CancellationToken`. There are no synchronous
 twins.
@@ -212,6 +249,7 @@ one fixing the test.
 | binary | `Binary` | `GUIRO_BIN` | `PATH`, cache, download |
 | action timeout | `Timeout` | `GUIRO_TIMEOUT_MS` | 5000 ms |
 | server start | `StartTimeout` | `GUIRO_START_TIMEOUT_MS` | 10 s |
+| video of a test (xUnit helper) | `VideoMode` of `GuiroTest<TFixture>` | `GUIRO_VIDEO` (`off`, `on`, `retain-on-failure`) | `off` |
 
 ### Finding and downloading guiro
 

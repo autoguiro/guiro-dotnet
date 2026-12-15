@@ -113,8 +113,15 @@ namespace Guiro
             (await InspectAsync(timeout, cancellationToken).ConfigureAwait(false)).Text;
 
         /// <summary>PNG of the element.</summary>
-        public Task<byte[]> ScreenshotAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
-            _client.ScreenshotAsync(Selector, timeout: timeout, cancellationToken: cancellationToken);
+        public Task<byte[]> ScreenshotAsync(TimeSpan? timeout = null, bool marks = false, CancellationToken cancellationToken = default) =>
+            _client.ScreenshotAsync(Selector, timeout: timeout, marks: marks, cancellationToken: cancellationToken);
+
+        /// <summary>Records the one match of this locator to an MP4 until <see cref="Recording.StopAsync"/>
+        /// (<see cref="GuiroClient.StartRecordingAsync"/>).</summary>
+        public Task<Recording> StartRecordingAsync(int? fps = null, bool? marks = null, TimeSpan? maxDuration = null, TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default) =>
+            _client.StartRecordingAsync(selector: Selector, fps: fps, marks: marks, maxDuration: maxDuration, timeout: timeout,
+                cancellationToken: cancellationToken);
 
         /// <summary>A stable selector for this element, to put into a test.</summary>
         public Task<SelectorSuggestion> SelectorForAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>

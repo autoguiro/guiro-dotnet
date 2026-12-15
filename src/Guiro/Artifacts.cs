@@ -27,6 +27,11 @@ namespace Guiro
             return s.Length == 0 ? "test" : s;
         }
 
+        /// <summary>The path of the artifact <paramref name="name"/> + <paramref name="extension"/> (<c>.mp4</c>,
+        /// <c>.png</c>) in <paramref name="directory"/>, with the same file name the other artifacts of the test get.</summary>
+        public static string PathFor(string directory, string name, string extension) =>
+            Path.Combine(directory, FileName(name) + extension);
+
         /// <summary>Saves <c>&lt;name&gt;.png</c> and <c>&lt;name&gt;.tree.txt</c> of <paramref name="selector"/>; what
         /// could not be taken is written into the text file. Returns the files written.</summary>
         public static async Task<IReadOnlyList<string>> SaveAsync(GuiroClient client, string selector, string directory, string name,
@@ -42,7 +47,8 @@ namespace Guiro
             {
                 try
                 {
-                    var png = await client.ScreenshotAsync(target, timeout: TimeSpan.FromSeconds(2), cancellationToken: cancellationToken)
+                    var png = await client.ScreenshotAsync(target, timeout: TimeSpan.FromSeconds(2), marks: client.Supports("marks"),
+                            cancellationToken: cancellationToken)
                         .ConfigureAwait(false);
                     File.WriteAllBytes(stem + ".png", png);
                     written.Add(stem + ".png");
