@@ -143,7 +143,7 @@ namespace Guiro
                 if (!Settings.IsLoopback(url))
                 {
                     throw new GuiroNotRunningException($"guiro is not running at {url}, and the SDK starts servers only on this machine",
-                        "start `guiro serve --host … --token …` on that machine, or use a 127.0.0.1 address");
+                        "start `guiro serve --host … --insecure-http` on that machine with the token in `GUIRO_TOKEN` (there is no encryption: an SSH tunnel and a 127.0.0.1 address are safer)");
                 }
                 return await StartServerAsync(url, o, free: false, cancellationToken).ConfigureAwait(false);
             }
